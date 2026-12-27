@@ -417,6 +417,7 @@ type App struct {
 	showPages, showSetup, showMenu, showStyle, showHelp bool
 	allPages                                            bool
 	focus                                               bool // hide everything but the page and dock; badges wait
+	fullscreen                                          bool // native fullscreen toggled with F11; Esc restores the window
 	focusHint                                           focusHint
 	pdfLast                                             pdfShown // what reportPDFs last saw of this side
 	pdfSides                                            int      // how many sides it last reported
@@ -1866,6 +1867,7 @@ func (a *App) handleKeys(gtx C) {
 		key.Filter{Required: sc, Name: "U"},                         // underline while editing text
 		key.Filter{Required: sc, Optional: key.ModShift, Name: "G"}, // find: next / previous
 		key.Filter{Name: key.NameEscape},
+		key.Filter{Name: key.Name("F11")},
 		key.Filter{Name: key.NamePageDown},
 		key.Filter{Name: key.NamePageUp},
 		key.Filter{Name: key.NameSpace},
@@ -1914,6 +1916,11 @@ func (a *App) handleKeys(gtx C) {
 		stats.Active(gtx.Now) // shortcuts are use too
 		if debugKeys {
 			fmt.Fprintf(os.Stderr, "key %q mods=%v state=%v tool=%d\n", e.Name, e.Modifiers, e.State, a.cv.Tool)
+		}
+		if e.Name == key.Name("F11") {
+			a.w.Perform(system.ActionFullscreen)
+			a.fullscreen = !a.fullscreen
+			continue
 		}
 		if e.Name == key.NameSpace {
 			a.cv.SpacePan = e.State == key.Press && !a.typing(gtx)
@@ -2127,6 +2134,9 @@ func (a *App) handleKeys(gtx C) {
 			a.cv.ZoomBy(1 / 1.2)
 		case cmd && e.Name == "0":
 			a.cv.FitWidth()
+		case e.Name == key.NameEscape && a.fullscreen:
+			a.w.Perform(system.ActionFullscreen)
+			a.fullscreen = false
 		case e.Name == key.NameEscape && a.focus:
 			a.focus = false
 		case e.Name == key.NameEscape:
