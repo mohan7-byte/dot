@@ -608,6 +608,9 @@ func (a *App) handleClicks(gtx C) {
 	}
 	if a.zoomMenuBtn.Clicked(gtx) {
 		a.zoomMenuOpen = !a.zoomMenuOpen
+		if a.zoomMenuOpen {
+			a.zoomEntry.SetText(fmt.Sprintf("%d", int(cv.Zoom*100+0.5)))
+		}
 	}
 	if a.zoomMenuAway.Clicked(gtx) {
 		a.zoomMenuOpen = false
