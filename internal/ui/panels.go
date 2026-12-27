@@ -1191,6 +1191,12 @@ func (a *App) zoomPercentBtn(gtx C) D {
 				})
 			}
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx C) D {
+					gtx.Constraints.Min.X = gtx.Dp(156)
+					return layout.Inset{Top: 5, Bottom: 7, Left: 10, Right: 10}.Layout(gtx, func(gtx C) D {
+						return material.Editor(a.th, &a.zoomEntry, "Type zoom, e.g. 150%").Layout(gtx)
+					})
+				}),
 				row(&a.zoomSelBtn, "Zoom to selection", hasSel),
 				row(&a.zoomFitBtn, "Zoom to fit", true),
 				row(&a.zoomResetBtn, "Reset Zoom", true),
