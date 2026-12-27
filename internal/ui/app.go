@@ -1924,8 +1924,13 @@ func (a *App) handleKeys(gtx C) {
 			fmt.Fprintf(os.Stderr, "key %q mods=%v state=%v tool=%d\n", e.Name, e.Modifiers, e.State, a.cv.Tool)
 		}
 		if e.Name == key.Name("F11") && e.State == key.Press {
-			a.w.Option(app.Fullscreen.Option())
-			a.fullscreen = true
+			if a.fullscreen {
+				a.w.Option(app.Windowed.Option())
+				a.fullscreen = false
+			} else {
+				a.w.Option(app.Fullscreen.Option())
+				a.fullscreen = true
+			}
 			continue
 		}
 		if e.Name == key.NameSpace {
