@@ -1158,11 +1158,8 @@ func (a *App) zoomPercentBtn(gtx C) D {
 	if !a.zoomMenuOpen {
 		return d
 	}
-	macro := op.Record(gtx.Ops)
-	big := image.Rect(-gtx.Dp(4000), -gtx.Dp(4000), gtx.Dp(4000), gtx.Dp(4000))
-	area := clip.Rect(big).Push(gtx.Ops)
-	a.zoomMenuAway.Layout(gtx, func(gtx C) D { return D{Size: big.Max} })
-	area.Pop()
+	// No full-window click-catcher: it used to steal pointer focus from the
+	// zoom editor as the cursor moved into the field.
 
 	hasSel := a.cv.HasSelection()
 	lg := gtx
@@ -1210,7 +1207,6 @@ func (a *App) zoomPercentBtn(gtx C) D {
 	paint.FillShape(gtx.Ops, cBorder, clip.Stroke{Path: clip.UniformRRect(r, gtx.Dp(10)).Path(gtx.Ops), Width: 1}.Op())
 	list.call.Add(gtx.Ops)
 	t.Pop()
-	op.Defer(gtx.Ops, macro.Stop())
 	return d
 }
 
