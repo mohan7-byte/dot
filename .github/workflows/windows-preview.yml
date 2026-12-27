@@ -51,8 +51,8 @@ jobs:
             make install
             cd /tmp/win32-src
           done
-          sed -i 's|^Libs: \\(.*\\)|Libs: \\1 -lm|' /tmp/win32/lib/pkgconfig/opus.pc
-          sed -i 's|^Libs: \\(.*\\)|Libs: \\1 -lopus -logg|' /tmp/win32/lib/pkgconfig/opusfile.pc
+          sed -i 's|^Libs: \(.*\)|Libs: \1 -lm|' /tmp/win32/lib/pkgconfig/opus.pc
+          sed -i 's|^Libs: \(.*\)|Libs: \1 -lopus -logg|' /tmp/win32/lib/pkgconfig/opusfile.pc
       - name: Build Windows executables
         run: WINDOWS_AUDIO=1 WINDOWS_PREFIX=/tmp/win32 VERSION="0.0.0-preview" ./scripts/build-windows.sh
       - name: Verify executable files
