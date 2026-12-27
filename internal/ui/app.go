@@ -1924,8 +1924,8 @@ func (a *App) handleKeys(gtx C) {
 			fmt.Fprintf(os.Stderr, "key %q mods=%v state=%v tool=%d\n", e.Name, e.Modifiers, e.State, a.cv.Tool)
 		}
 		if e.Name == key.Name("F11") && e.State == key.Press {
-			a.w.Perform(system.ActionFullscreen)
-			a.fullscreen = !a.fullscreen
+			a.w.Option(app.Fullscreen.Option())
+			a.fullscreen = true
 			continue
 		}
 		if e.Name == key.NameSpace {
@@ -2151,7 +2151,7 @@ func (a *App) handleKeys(gtx C) {
 		case cmd && e.Name == "0":
 			a.cv.FitWidth()
 		case e.Name == key.NameEscape && a.fullscreen:
-			a.w.Perform(system.ActionFullscreen)
+			a.w.Option(app.Windowed.Option())
 			a.fullscreen = false
 		case e.Name == key.NameEscape && a.focus:
 			a.focus = false
