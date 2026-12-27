@@ -142,6 +142,10 @@ func (c *Canvas) press(gtx layout.Context, e pointer.Event) {
 	switch c.Tool {
 	case Pen, Highlighter:
 		c.gesture = gInk
+		c.scratchPoints = nil
+		if c.Tool == Pen {
+			c.scratchPoints = []f32.Point{pt}
+		}
 		pressure, real := c.Input.Begin(pt, e.Time)
 		c.engine.Cfg, c.engine.Style, c.engine.Base = c.Ink, c.PenStyle, c.PenWidth
 		s := &document.Stroke{Tool: document.ToolPen, Color: c.PenColor, Width: c.PenWidth, Style: c.LineStyle}
@@ -225,6 +229,22 @@ func (c *Canvas) drag(gtx layout.Context, e pointer.Event) {
 		c.instDrag(pt)
 	case gInk:
 		pt = c.guided(pt)
+		if c.live != nil && c.live.Tool == document.ToolPen {
+			if len(c.scratchPoints) == 0 || hypot(pt.Sub(c.scratchPoints[len(c.scratchPoints)-1])) >= 2 {
+				c.scratchPoints = append(c.scratchPoints, pt)
+			}
+			if scratchGesture(c.scratchPoints) {
+				// Replace the unfinished pen stroke with an erase gesture. The
+				// existing eraser path batches all removals into one undo step.
+				c.live = nil
+				c.gesture, c.erased = gErase, nil
+				for _, p := range c.scratchPoints {
+					c.eraseAt(p)
+				}
+				c.scratchPoints = nil
+				return
+			}
+		}
 		if c.snapped || e.Kind == pointer.Release {
 			return
 		}
@@ -462,6 +482,41 @@ func (c *Canvas) checkHold(gtx layout.Context) {
 		c.live.Widths = nil
 	}
 }
+
+
+// scratchGesture recognises a compact back-and-forth scribble, not ordinary
+// writing. Requiring several direction reversals and a short bounding box
+// keeps normal pen strokes from unexpectedly erasing ink.
+func scratchGesture(points []f32.Point) bool {
+	if len(points) < 7 {
+		return false
+	}
+	var minX, minY, maxX, maxY float32
+	var distance float32
+	var reversals int
+	var prev f32.Point
+	for i, p := range points {
+		if i == 0 {
+			minX, maxX, minY, maxY = p.X, p.X, p.Y, p.Y
+			continue
+		}
+		minX, maxX = min(minX, p.X), max(maxX, p.X)
+		minY, maxY = min(minY, p.Y), max(maxY, p.Y)
+		d := p.Sub(points[i-1])
+		step := hypot(d)
+		distance += step
+		if i > 1 {
+			before := points[i-1].Sub(points[i-2])
+			if hypot(before) >= 2 && step >= 2 && before.X*d.X+before.Y*d.Y < -0.35*hypot(before)*step {
+				reversals++
+			}
+		}
+		prev = p
+	}
+	_ = prev
+	return reversals >= 3 && distance >= 34 && max(maxX-minX, maxY-minY) <= 52
+}
+
 
 // ---- eraser ----
 
