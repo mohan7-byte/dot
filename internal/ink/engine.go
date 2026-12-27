@@ -57,10 +57,7 @@ type Config struct {
 	Taper       bool    // thin start and end
 }
 
-// A lighter stabiliser keeps the nib close to the pointer while Catmull-Rom
-// resampling still removes high-frequency jitter. Heavy stabilisation feels
-// like the ink is being dragged behind the pen, especially on desktop.
-func DefaultConfig() Config { return Config{Sensitivity: 0.6, Smoothing: 0.25, Taper: true} }
+func DefaultConfig() Config { return Config{Sensitivity: 0.6, Smoothing: 0.45, Taper: true} }
 
 // widthRange is the min/max width factor (times base width) per style.
 func (s Style) widthRange() (lo, hi float32) {
@@ -114,6 +111,10 @@ type Engine struct {
 	sPts  []f32.Point
 	sWs   []float32
 	sDone int
+	// Reused output buffers avoid allocating and copying the whole live stroke
+	// on every frame while a pen is moving.
+	livePts []f32.Point
+	liveWs  []float32
 }
 
 // liveSpacing matches Finish, so the stroke doesn't change shape on lift.
@@ -129,6 +130,7 @@ const tuned = time.Second / 60
 func (e *Engine) Begin(pt f32.Point, pressure float32, real bool, t time.Duration) {
 	e.Points, e.Widths = e.Points[:0], e.Widths[:0]
 	e.sPts, e.sWs, e.sDone = e.sPts[:0], e.sWs[:0], 0
+	e.livePts, e.liveWs = e.livePts[:0], e.liveWs[:0]
 	e.pos, e.pressure, e.real, e.length = pt, pressure, real, 0
 	e.speed, e.lastRaw, e.lastT = 0, pt, t
 	e.Points = append(e.Points, pt)
@@ -145,7 +147,12 @@ func (e *Engine) Add(pt f32.Point, pressure float32, minDist float32, t time.Dur
 		k = min(4, float32(dt)/float32(tuned))
 	}
 	e.lastT = t
-	step := func(a float32) float32 { return 1 - float32(math.Pow(float64(1-a), float64(k))) }
+	step := func(a float32) float32 {
+		if k == 1 { // the common one-sample-per-frame path needs no exponentiation
+			return a
+		}
+		return 1 - float32(math.Pow(float64(1-a), float64(k)))
+	}
 	e.speed += (hypot(pt.Sub(e.lastRaw))/k - e.speed) * step(0.25)
 	e.lastRaw = pt
 	alpha := 1 - 0.75*clamp(e.Cfg.Smoothing, 0, 1)
@@ -196,8 +203,10 @@ func (e *Engine) Live(raw f32.Point) ([]f32.Point, []float32) {
 	for ; e.sDone <= n-3; e.sDone++ {
 		e.sPts, e.sWs = segment(e.Points, e.Widths, e.sDone, liveSpacing, e.sPts, e.sWs)
 	}
-	pts := append(e.sPts[:len(e.sPts):len(e.sPts)], f32.Point{})[:len(e.sPts)]
-	ws := append(e.sWs[:len(e.sWs):len(e.sWs)], 0)[:len(e.sWs)]
+	pts := e.livePts[:0]
+	ws := e.liveWs[:0]
+	pts = append(pts, e.sPts...)
+	ws = append(ws, e.sWs...)
 	for i := e.sDone; i < n-1; i++ {
 		pts, ws = segment(e.Points, e.Widths, i, liveSpacing, pts, ws)
 	}
@@ -205,6 +214,7 @@ func (e *Engine) Live(raw f32.Point) ([]f32.Point, []float32) {
 	if d := raw.Sub(e.Points[n-1]); hypot(d) > 0.3 {
 		pts, ws = append(pts, raw), append(ws, e.Widths[n-1])
 	}
+	e.livePts, e.liveWs = pts, ws
 	return pts, ws
 }
 
