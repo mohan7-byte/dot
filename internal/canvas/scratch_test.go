@@ -21,6 +21,7 @@ func TestScratchGestureDoesNotRecogniseStraightWriting(t *testing.T) {
 	points := []f32.Point{
 		f32.Pt(0, 0), f32.Pt(8, 1), f32.Pt(16, 2),
 		f32.Pt(24, 3), f32.Pt(32, 4), f32.Pt(40, 5),
+		f32.Pt(48, 6),
 	}
 	if scratchGesture(points) {
 		t.Fatal("straight pen stroke must not trigger scratch erase")
