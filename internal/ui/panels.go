@@ -1158,8 +1158,10 @@ func (a *App) zoomPercentBtn(gtx C) D {
 	if !a.zoomMenuOpen {
 		return d
 	}
-	// No full-window click-catcher: it used to steal pointer focus from the
-	// zoom editor as the cursor moved into the field.
+	// Defer only the menu itself so it stays above nearby toolbar controls.
+	// There is deliberately no full-window click-catcher: it stole focus
+	// from the editor as the cursor moved into the field.
+	macro := op.Record(gtx.Ops)
 
 	hasSel := a.cv.HasSelection()
 	lg := gtx
@@ -1207,6 +1209,7 @@ func (a *App) zoomPercentBtn(gtx C) D {
 	paint.FillShape(gtx.Ops, cBorder, clip.Stroke{Path: clip.UniformRRect(r, gtx.Dp(10)).Path(gtx.Ops), Width: 1}.Op())
 	list.call.Add(gtx.Ops)
 	t.Pop()
+	op.Defer(gtx.Ops, macro.Stop())
 	return d
 }
 
