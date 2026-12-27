@@ -1923,7 +1923,7 @@ func (a *App) handleKeys(gtx C) {
 		if debugKeys {
 			fmt.Fprintf(os.Stderr, "key %q mods=%v state=%v tool=%d\n", e.Name, e.Modifiers, e.State, a.cv.Tool)
 		}
-		if e.Name == key.Name("F11") {
+		if e.Name == key.Name("F11") && e.State == key.Press {
 			a.w.Perform(system.ActionFullscreen)
 			a.fullscreen = !a.fullscreen
 			continue
