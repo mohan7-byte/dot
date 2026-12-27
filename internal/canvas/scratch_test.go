@@ -31,11 +31,21 @@ func TestScratchGestureDoesNotRecogniseStraightWriting(t *testing.T) {
 }
 
 func TestScratchGestureDoesNotRecogniseHandwrittenW(t *testing.T) {
-	// A typical W has only a few direction changes and a shorter path.
-	points := []f32.Point{
-		f32.Pt(0, 0), f32.Pt(8, 18), f32.Pt(16, 0),
-		f32.Pt(24, 18), f32.Pt(32, 0),
+	// Sample a complete W densely, as a real stylus would. It has enough
+	// points and path length, but only three strong direction reversals.
+	corners := []f32.Point{
+		f32.Pt(0, 0), f32.Pt(10, 20), f32.Pt(20, 0),
+		f32.Pt(30, 20), f32.Pt(40, 0),
 	}
+	var points []f32.Point
+	for i := 0; i < len(corners)-1; i++ {
+		a, b := corners[i], corners[i+1]
+		steps := int(hypot(b.Sub(a)) / 2)
+		for j := 0; j < steps; j++ {
+			points = append(points, a.Add(b.Sub(a).Mul(float32(j)/float32(steps))))
+		}
+	}
+	points = append(points, corners[len(corners)-1])
 	if scratchGesture(points) {
 		t.Fatal("ordinary handwritten W must not trigger scratch erase")
 	}
