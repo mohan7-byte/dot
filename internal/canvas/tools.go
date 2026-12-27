@@ -510,6 +510,7 @@ func scratchGesture(points []f32.Point) bool {
 				reversals++
 			}
 		}
+	}
 	return reversals >= 3 && distance >= 34 && max(maxX-minX, maxY-minY) <= 52
 }
 
