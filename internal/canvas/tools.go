@@ -142,9 +142,9 @@ func (c *Canvas) press(gtx layout.Context, e pointer.Event) {
 	switch c.Tool {
 	case Pen, Highlighter:
 		c.gesture = gInk
-		c.scratchPoints = nil
+		c.scratchPoints = c.scratchPoints[:0]
 		if c.Tool == Pen {
-			c.scratchPoints = []f32.Point{pt}
+			c.scratchPoints = append(c.scratchPoints, pt)
 		}
 		pressure, real := c.Input.Begin(pt, e.Time)
 		c.engine.Cfg, c.engine.Style, c.engine.Base = c.Ink, c.PenStyle, c.PenWidth
@@ -241,7 +241,7 @@ func (c *Canvas) drag(gtx layout.Context, e pointer.Event) {
 				for _, p := range c.scratchPoints {
 					c.eraseAt(p)
 				}
-				c.scratchPoints = nil
+				c.scratchPoints = c.scratchPoints[:0]
 				return
 			}
 		}
