@@ -428,6 +428,14 @@ func (c *Canvas) ScrollToPage(i int) {
 
 func (c *Canvas) center() f32.Point { return f32.Pt(float32(c.view.X)/2, float32(c.view.Y)/2) }
 
+// SetZoomPercent smoothly zooms to an exact percentage around the view centre.
+func (c *Canvas) SetZoomPercent(percent float32) {
+	if percent <= 0 || math.IsNaN(float64(percent)) || math.IsInf(float64(percent), 0) {
+		return
+	}
+	c.animateZoom(percent/100, c.center())
+}
+
 // ZoomBy smoothly zooms around the centre of the view.
 func (c *Canvas) ZoomBy(f float32) {
 	base := c.Zoom
