@@ -20,6 +20,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Install Linux test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev \
+            libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev \
+            libxcursor-dev libvulkan-dev libopus-dev libopusfile-dev libogg-dev
       - name: Run canvas unit tests
         run: go test ./internal/canvas
       - name: Install MinGW and Windows audio libraries
