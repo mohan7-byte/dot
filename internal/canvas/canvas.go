@@ -454,7 +454,7 @@ func (c *Canvas) FitWidth() { c.animateZoom(c.fitZoom(), c.center()) }
 
 // SetZoomPercent sets an exact zoom percentage, clamped to the supported range.
 func (c *Canvas) SetZoomPercent(percent float32) {
-	if percent <= 0 || float32(math.IsNaN(float64(percent))) != 0 || float32(math.IsInf(float64(percent), 0)) != 0 {
+	if percent <= 0 || math.IsNaN(float64(percent)) || math.IsInf(float64(percent), 0) {
 		return
 	}
 	c.animateZoom(percent/100, c.center())
