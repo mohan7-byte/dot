@@ -565,7 +565,6 @@ type App struct {
 	zoomIn, zoomOut, fit                                             widget.Clickable
 	zoomMenuBtn, zoomSelBtn, zoomFitBtn, zoomResetBtn, zoomMenuAway  widget.Clickable
 	zoomMenuOpen                                                     bool
-	zoomEntry                                                         widget.Editor
 	pagePrev, pageNext, addPage                                      widget.Clickable
 	gridBtn, pageNumBtn                                              widget.Clickable
 	pageUp, pageDown, pageDup, pageDel                               widget.Clickable
@@ -741,8 +740,6 @@ func newApp(w *app.Window, th *material.Theme, exp *explorer.Explorer, in *input
 		paperPicker:  newColorPicker(),
 	}
 	a.thumbs.Axis, a.setupList.Axis, a.styleList.Axis = layout.Vertical, layout.Vertical, layout.Vertical
-	a.zoomEntry.SingleLine, a.zoomEntry.Filter = true, "0123456789.%"
-	a.zoomEntry.SetText("100")
 	for _, e := range []*widget.Editor{&a.customW, &a.customH} {
 		e.SingleLine, e.Filter = true, "0123456789."
 	}
@@ -1842,7 +1839,7 @@ func (a *App) typing(gtx C) bool {
 		gtx.Source.Focused(&a.exportUI.to) || gtx.Source.Focused(&a.linkUI.field) || a.graphTyping(gtx) ||
 		(a.calcUI.focusedEditor(gtx) != nil) ||
 		gtx.Source.Focused(&a.exportUI.header) || gtx.Source.Focused(&a.statsUI.confirmEd) ||
-		gtx.Source.Focused(&a.stickerUI.search) || gtx.Source.Focused(&a.zoomEntry) ||
+		gtx.Source.Focused(&a.stickerUI.search) ||
 		gtx.Source.Focused(&a.panelFont.search) || gtx.Source.Focused(&a.fmtFont.search) || gtx.Source.Focused(&a.settingsUI.styleFontDrop.search) ||
 		a.findUI.on && gtx.Source.Focused(&a.findUI.field) || a.paletteUI.on || a.searchingShortcuts(gtx) || a.liveTyping(gtx)
 }
@@ -1871,8 +1868,6 @@ func (a *App) handleKeys(gtx C) {
 		key.Filter{Required: sc, Name: "U"},                         // underline while editing text
 		key.Filter{Required: sc, Optional: key.ModShift, Name: "G"}, // find: next / previous
 		key.Filter{Name: key.NameEscape},
-		key.Filter{Focus: &a.zoomEntry, Name: key.NameReturn},
-		key.Filter{Focus: &a.zoomEntry, Name: key.NameEnter},
 		key.Filter{Name: key.Name("F11")},
 		key.Filter{Name: key.NamePageDown},
 		key.Filter{Name: key.NamePageUp},
@@ -1938,16 +1933,6 @@ func (a *App) handleKeys(gtx C) {
 			continue
 		}
 		if e.State != key.Press {
-			continue
-		}
-		if gtx.Source.Focused(&a.zoomEntry) && (e.Name == key.NameReturn || e.Name == key.NameEnter) {
-			value := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(a.zoomEntry.Text()), "%"))
-			if percent, err := strconv.ParseFloat(value, 32); err == nil && percent >= 10 && percent <= 800 {
-				a.cv.SetZoomPercent(float32(percent))
-				a.zoomMenuOpen = false
-			} else {
-				a.notify("Enter a zoom percentage from 10% to 800%")
-			}
 			continue
 		}
 		cmd := e.Modifiers.Contain(sc)
