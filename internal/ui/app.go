@@ -564,7 +564,6 @@ type App struct {
 	selectAll                                                        widget.Clickable
 	zoomIn, zoomOut, fit                                             widget.Clickable
 	zoomMenuBtn, zoomSelBtn, zoomFitBtn, zoomResetBtn, zoomMenuAway  widget.Clickable
-	zoomMenuOpen                                                     bool
 	pagePrev, pageNext, addPage                                      widget.Clickable
 	gridBtn, pageNumBtn                                              widget.Clickable
 	pageUp, pageDown, pageDup, pageDel                               widget.Clickable
