@@ -494,7 +494,6 @@ func scratchGesture(points []f32.Point) bool {
 	var minX, minY, maxX, maxY float32
 	var distance float32
 	var reversals int
-	var prev f32.Point
 	for i, p := range points {
 		if i == 0 {
 			minX, maxX, minY, maxY = p.X, p.X, p.Y, p.Y
@@ -511,9 +510,7 @@ func scratchGesture(points []f32.Point) bool {
 				reversals++
 			}
 		}
-		prev = p
-	}
-	_ = prev
+		}
 	return reversals >= 3 && distance >= 34 && max(maxX-minX, maxY-minY) <= 52
 }
 
