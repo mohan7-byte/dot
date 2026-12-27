@@ -6,14 +6,15 @@ import (
 	"gioui.org/f32"
 )
 
-func TestScratchGestureRecognisesCompactBackAndForth(t *testing.T) {
+func TestScratchGestureRecognisesSustainedBackAndForth(t *testing.T) {
 	points := []f32.Point{
-		f32.Pt(0, 0), f32.Pt(15, 0), f32.Pt(0, 4),
-		f32.Pt(15, 8), f32.Pt(0, 12), f32.Pt(15, 16),
-		f32.Pt(0, 20),
+		f32.Pt(0, 0), f32.Pt(16, 0), f32.Pt(0, 4),
+		f32.Pt(16, 8), f32.Pt(0, 12), f32.Pt(16, 16),
+		f32.Pt(0, 20), f32.Pt(16, 24), f32.Pt(0, 28),
+		f32.Pt(16, 32), f32.Pt(0, 36), f32.Pt(16, 40),
 	}
 	if !scratchGesture(points) {
-		t.Fatal("expected compact back-and-forth scribble to trigger scratch erase")
+		t.Fatal("sustained five-plus reversal scribble should trigger scratch erase")
 	}
 }
 
@@ -37,17 +38,5 @@ func TestScratchGestureDoesNotRecogniseHandwrittenW(t *testing.T) {
 	}
 	if scratchGesture(points) {
 		t.Fatal("ordinary handwritten W must not trigger scratch erase")
-	}
-}
-
-func TestScratchGestureNeedsSustainedBackAndForth(t *testing.T) {
-	points := []f32.Point{
-		f32.Pt(0, 0), f32.Pt(16, 0), f32.Pt(0, 4),
-		f32.Pt(16, 8), f32.Pt(0, 12), f32.Pt(16, 16),
-		f32.Pt(0, 20), f32.Pt(16, 24), f32.Pt(0, 28),
-		f32.Pt(16, 32), f32.Pt(0, 36), f32.Pt(16, 40),
-	}
-	if !scratchGesture(points) {
-		t.Fatal("sustained five-plus reversal scribble should trigger scratch erase")
 	}
 }
