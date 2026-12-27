@@ -57,7 +57,10 @@ type Config struct {
 	Taper       bool    // thin start and end
 }
 
-func DefaultConfig() Config { return Config{Sensitivity: 0.6, Smoothing: 0.45, Taper: true} }
+// A lighter stabiliser keeps the nib close to the pointer while Catmull-Rom
+// resampling still removes high-frequency jitter. Heavy stabilisation feels
+// like the ink is being dragged behind the pen, especially on desktop.
+func DefaultConfig() Config { return Config{Sensitivity: 0.6, Smoothing: 0.25, Taper: true} }
 
 // widthRange is the min/max width factor (times base width) per style.
 func (s Style) widthRange() (lo, hi float32) {
