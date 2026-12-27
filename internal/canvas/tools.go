@@ -488,7 +488,10 @@ func (c *Canvas) checkHold(gtx layout.Context) {
 // writing. Requiring several direction reversals and a short bounding box
 // keeps normal pen strokes from unexpectedly erasing ink.
 func scratchGesture(points []f32.Point) bool {
-	if len(points) < 7 {
+	// A normal handwritten letter (notably w/m) can change direction several
+	// times. Require a deliberate, sustained scribble: at least five strong
+	// reversals and a substantial path length before erasing anything.
+	if len(points) < 11 {
 		return false
 	}
 	var minX, minY, maxX, maxY float32
@@ -511,7 +514,7 @@ func scratchGesture(points []f32.Point) bool {
 			}
 		}
 	}
-	return reversals >= 3 && distance >= 34 && max(maxX-minX, maxY-minY) <= 52
+	return reversals >= 5 && distance >= 70 && max(maxX-minX, maxY-minY) <= 64
 }
 
 
