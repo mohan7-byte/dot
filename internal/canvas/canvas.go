@@ -217,6 +217,7 @@ type Canvas struct {
 	gStart   f32.Point // page pt
 	stretchY bool      // a side-handle drag stretches the height (else the width)
 	gLast    f32.Point // page pt
+	scratchPoints []f32.Point // short pen gesture history for scratch-to-erase recognition
 	panLast  f32.Point // screen px
 	hover    f32.Point // screen px
 	hovering bool
