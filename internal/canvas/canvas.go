@@ -453,14 +453,6 @@ func (c *Canvas) fitZoom() float32 {
 // FitWidth smoothly zooms so the widest page fills the view width.
 func (c *Canvas) FitWidth() { c.animateZoom(c.fitZoom(), c.center()) }
 
-// SetZoomPercent sets an exact zoom percentage, clamped to the supported range.
-func (c *Canvas) SetZoomPercent(percent float32) {
-	if percent <= 0 || math.IsNaN(float64(percent)) || math.IsInf(float64(percent), 0) {
-		return
-	}
-	c.animateZoom(percent/100, c.center())
-}
-
 // ResetZoom smoothly zooms back to 100%.
 func (c *Canvas) ResetZoom() { c.animateZoom(1, c.center()) }
 
