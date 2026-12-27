@@ -417,6 +417,7 @@ type App struct {
 	showPages, showSetup, showMenu, showStyle, showHelp bool
 	allPages                                            bool
 	focus                                               bool // hide everything but the page and dock; badges wait
+	fullscreen                                          bool // native fullscreen toggled with F11; Esc restores the window
 	focusHint                                           focusHint
 	pdfLast                                             pdfShown // what reportPDFs last saw of this side
 	pdfSides                                            int      // how many sides it last reported
@@ -562,6 +563,7 @@ type App struct {
 	selectAll                                                        widget.Clickable
 	zoomIn, zoomOut, fit                                             widget.Clickable
 	zoomMenuBtn, zoomSelBtn, zoomFitBtn, zoomResetBtn, zoomMenuAway  widget.Clickable
+	zoomEntry                                                        widget.Editor
 	zoomMenuOpen                                                     bool
 	pagePrev, pageNext, addPage                                      widget.Clickable
 	gridBtn, pageNumBtn                                              widget.Clickable
@@ -741,6 +743,7 @@ func newApp(w *app.Window, th *material.Theme, exp *explorer.Explorer, in *input
 	for _, e := range []*widget.Editor{&a.customW, &a.customH} {
 		e.SingleLine, e.Filter = true, "0123456789."
 	}
+	a.zoomEntry.SingleLine, a.zoomEntry.Filter = true, "0123456789.%"
 	a.customW.SetText("210")
 	a.customH.SetText("297")
 	a.applySettings()
@@ -1830,7 +1833,7 @@ func (a *App) addPageAtEnd() {
 // typing reports whether a text field has focus, so single-letter
 // shortcuts must not fire.
 func (a *App) typing(gtx C) bool {
-	return a.cv.Editing() || a.boxUI.typing(gtx) || gtx.Source.Focused(&a.customW) || gtx.Source.Focused(&a.customH) ||
+	return a.cv.Editing() || gtx.Source.Focused(&a.zoomEntry) || a.boxUI.typing(gtx) || gtx.Source.Focused(&a.customW) || gtx.Source.Focused(&a.customH) ||
 		gtx.Source.Focused(&a.penPicker.hex) || gtx.Source.Focused(&a.paperPicker.hex) ||
 		gtx.Source.Focused(&a.fillPicker.hex) || gtx.Source.Focused(&a.homeUI.search) ||
 		gtx.Source.Focused(&a.homeUI.renameEd) || gtx.Source.Focused(&a.homeUI.tagEdit.ed) || gtx.Source.Focused(&a.exportUI.from) ||
@@ -1857,6 +1860,8 @@ func (a *App) handleKeys(gtx C) {
 	}
 	// Fixed keys (see fixedKeys).
 	filters = append(filters,
+		key.Filter{Focus: &a.zoomEntry, Name: key.NameReturn},
+		key.Filter{Focus: &a.zoomEntry, Name: key.NameEnter},
 		key.Filter{Required: sc, Optional: key.ModShift, Name: "="},
 		key.Filter{Required: sc, Optional: key.ModShift, Name: "+"},
 		key.Filter{Required: sc, Name: "-"},
@@ -1866,6 +1871,7 @@ func (a *App) handleKeys(gtx C) {
 		key.Filter{Required: sc, Name: "U"},                         // underline while editing text
 		key.Filter{Required: sc, Optional: key.ModShift, Name: "G"}, // find: next / previous
 		key.Filter{Name: key.NameEscape},
+		key.Filter{Name: key.Name("F11")},
 		key.Filter{Name: key.NamePageDown},
 		key.Filter{Name: key.NamePageUp},
 		key.Filter{Name: key.NameSpace},
@@ -1915,8 +1921,24 @@ func (a *App) handleKeys(gtx C) {
 		if debugKeys {
 			fmt.Fprintf(os.Stderr, "key %q mods=%v state=%v tool=%d\n", e.Name, e.Modifiers, e.State, a.cv.Tool)
 		}
+		if e.Name == key.Name("F11") && e.State == key.Press {
+			if a.fullscreen {
+				a.w.Option(app.Windowed.Option())
+				a.fullscreen = false
+			} else {
+				a.w.Option(app.Fullscreen.Option())
+				a.fullscreen = true
+			}
+			continue
+		}
 		if e.Name == key.NameSpace {
 			a.cv.SpacePan = e.State == key.Press && !a.typing(gtx)
+			continue
+		}
+		if gtx.Source.Focused(&a.zoomEntry) && (e.Name == key.NameReturn || e.Name == key.NameEnter) {
+			if e.State == key.Press {
+				a.applyZoomEntry()
+			}
 			continue
 		}
 		if e.State != key.Press {
@@ -2127,6 +2149,9 @@ func (a *App) handleKeys(gtx C) {
 			a.cv.ZoomBy(1 / 1.2)
 		case cmd && e.Name == "0":
 			a.cv.FitWidth()
+		case e.Name == key.NameEscape && a.fullscreen:
+			a.w.Option(app.Windowed.Option())
+			a.fullscreen = false
 		case e.Name == key.NameEscape && a.focus:
 			a.focus = false
 		case e.Name == key.NameEscape:

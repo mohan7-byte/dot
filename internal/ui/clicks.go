@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"strconv"
+	"strings"
 
 	"dot/internal/settings"
 
@@ -608,6 +609,9 @@ func (a *App) handleClicks(gtx C) {
 	}
 	if a.zoomMenuBtn.Clicked(gtx) {
 		a.zoomMenuOpen = !a.zoomMenuOpen
+		if a.zoomMenuOpen {
+			a.zoomEntry.SetText(fmt.Sprintf("%d", int(cv.Zoom*100+0.5)))
+		}
 	}
 	if a.zoomMenuAway.Clicked(gtx) {
 		a.zoomMenuOpen = false
@@ -763,4 +767,15 @@ func (a *App) handleClicks(gtx C) {
 			a.applyFormat(func(f *document.PageFormat) { f.W, f.H = w, h })
 		}
 	}
+}
+
+func (a *App) applyZoomEntry() {
+	raw := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(a.zoomEntry.Text()), "%"))
+	percent, err := strconv.ParseFloat(raw, 32)
+	if err != nil || percent < 10 || percent > 800 {
+		a.notify("Enter a zoom percentage from 10% to 800%")
+		return
+	}
+	a.cv.SetZoomPercent(float32(percent))
+	a.zoomMenuOpen = false
 }

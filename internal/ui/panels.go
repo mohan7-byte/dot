@@ -1158,11 +1158,10 @@ func (a *App) zoomPercentBtn(gtx C) D {
 	if !a.zoomMenuOpen {
 		return d
 	}
+	// Defer only the menu itself so it stays above nearby toolbar controls.
+	// There is deliberately no full-window click-catcher: it stole focus
+	// from the editor as the cursor moved into the field.
 	macro := op.Record(gtx.Ops)
-	big := image.Rect(-gtx.Dp(4000), -gtx.Dp(4000), gtx.Dp(4000), gtx.Dp(4000))
-	area := clip.Rect(big).Push(gtx.Ops)
-	a.zoomMenuAway.Layout(gtx, func(gtx C) D { return D{Size: big.Max} })
-	area.Pop()
 
 	hasSel := a.cv.HasSelection()
 	lg := gtx
@@ -1191,6 +1190,12 @@ func (a *App) zoomPercentBtn(gtx C) D {
 				})
 			}
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx C) D {
+					gtx.Constraints.Min.X = gtx.Dp(156)
+					return layout.Inset{Top: 5, Bottom: 7, Left: 10, Right: 10}.Layout(gtx, func(gtx C) D {
+						return material.Editor(a.th, &a.zoomEntry, "Type zoom, e.g. 150%").Layout(gtx)
+					})
+				}),
 				row(&a.zoomSelBtn, "Zoom to selection", hasSel),
 				row(&a.zoomFitBtn, "Zoom to fit", true),
 				row(&a.zoomResetBtn, "Reset Zoom", true),

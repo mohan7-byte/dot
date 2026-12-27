@@ -164,3 +164,23 @@ func TestSampleRateDoesNotChangeInk(t *testing.T) {
 		t.Fatalf("signature width %v at 60 Hz, %v at 240 Hz", w60, w240)
 	}
 }
+
+func TestLiveReusesPreviewBuffers(t *testing.T) {
+	e := Engine{Cfg: Config{Sensitivity: 0.6, Smoothing: 0.25}, Style: Ballpoint, Base: 2}
+	e.Begin(f32.Pt(0, 0), 0.5, true, time.Second/60)
+	for i := 1; i <= 8; i++ {
+		e.Add(f32.Pt(float32(i*3), float32(i%2)), 0.5, 0.1, time.Duration(i+1)*time.Second/60)
+	}
+	first, firstW := e.Live(f32.Pt(25, 0))
+	if len(first) == 0 || len(firstW) == 0 {
+		t.Fatal("live preview should contain points and widths")
+	}
+	e.Add(f32.Pt(30, 0), 0.5, 0.1, 10*time.Second/60)
+	second, secondW := e.Live(f32.Pt(32, 0))
+	if len(second) == 0 || len(secondW) == 0 {
+		t.Fatal("updated live preview should contain points and widths")
+	}
+	if &first[0] != &second[0] || &firstW[0] != &secondW[0] {
+		t.Fatal("live preview buffers should be reused instead of allocated each frame")
+	}
+}
